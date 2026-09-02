@@ -1,208 +1,217 @@
-# 🎓 Student Management System (SMS)
+# Student Management System
 
-A full-stack **Student Management System** that lets an institution manage students, courses, and marks through a clean web interface — paired with a complete **automated regression test suite** built with Selenium, TestNG, and Maven.
+**A full-stack student records platform, paired with a complete Selenium/TestNG regression suite that proves every flow actually works.**
 
-The repository is split into two independent but complementary parts:
+Student Management System is a two-part repository. [`System Main/`](./System%20Main) is a Node.js, Express, and MongoDB web application that gives an institution's admin staff a single place to manage students, courses, and marks, and gives each student their own login to check what they're enrolled in and how they scored. [`Automated Tests/`](./Automated%20Tests) is an independent Java test suite that drives a real Chrome browser against the running app, feeds it data from an Excel workbook, and cross-checks the results directly against MongoDB — so the app's behavior is verified end to end, not just eyeballed.
 
-| Part | Folder | Stack | Purpose |
-|------|--------|-------|---------|
-| 🌐 **Web Application** | [`System Main/`](./System%20Main) | Node.js · Express · MongoDB · EJS | The actual student management web app |
-| 🧪 **Test Automation** | [`Automated Tests/`](./Automated%20Tests) | Java 17 · Selenium · TestNG · Maven | End-to-end UI + data validation tests for the web app |
-
----
-
-## 📑 Table of Contents
-
-- [Overview](#-overview)
-- [Features](#-features)
-- [Tech Stack](#-tech-stack)
-- [Architecture](#-architecture)
-- [Repository Structure](#-repository-structure)
-- [Data Models](#-data-models)
-- [Prerequisites](#-prerequisites)
-- [Getting Started](#-getting-started)
-- [Usage & User Roles](#-usage--user-roles)
-- [Running the Automated Tests](#-running-the-automated-tests)
-- [Test Reports](#-test-reports)
-- [Configuration](#-configuration)
-- [Security Notes](#-security-notes)
-- [Roadmap](#-roadmap)
-- [Contributing](#-contributing)
-- [License](#-license)
-- [Acknowledgements](#-acknowledgements)
+<p align="left">
+  <img alt="Node.js" src="https://img.shields.io/badge/Node.js-runtime-339933?logo=nodedotjs&logoColor=white">
+  <img alt="Express" src="https://img.shields.io/badge/Express-4.21-000000?logo=express&logoColor=white">
+  <img alt="MongoDB" src="https://img.shields.io/badge/MongoDB-database-47A248?logo=mongodb&logoColor=white">
+  <img alt="EJS" src="https://img.shields.io/badge/EJS-views-B4CA65?logo=ejs&logoColor=white">
+  <img alt="Java" src="https://img.shields.io/badge/Java-17-ED8B00?logo=openjdk&logoColor=white">
+  <img alt="Selenium" src="https://img.shields.io/badge/Selenium-4.7-43B02A?logo=selenium&logoColor=white">
+  <img alt="TestNG" src="https://img.shields.io/badge/TestNG-7.11-orange">
+  <img alt="Maven" src="https://img.shields.io/badge/Maven-build-C71A36?logo=apachemaven&logoColor=white">
+</p>
 
 ---
 
-## 🔎 Overview
+## Table of contents
 
-The Student Management System provides two distinct experiences behind a single landing page:
-
-- **Administrators** register/login with an email and password and get full control over students, courses, and marks.
-- **Students** log in with their Student ID to view the courses assigned to them and their marks.
-
-The companion **Automated Tests** module drives a real Chrome browser against the running application, feeds test data from an Excel workbook, and cross-checks results directly against the MongoDB database — producing rich TestNG and XSLT-styled HTML reports.
-
----
-
-## ✨ Features
-
-### 👨‍💼 Administrator
-- 🔐 Secure registration & login (passwords hashed with **bcrypt**)
-- 👥 **Students** — add, edit, delete, search, and list students
-- 📚 **Courses** — add, edit, delete, search courses and **assign** them to students
-- 📝 **Marks** — enter, update, and view marks (MST, EST, Internal, Total) per student & course
-- 📊 Consolidated marks dashboard sorted by Student ID
-
-### 🎓 Student
-- 🔑 Simple login using **Student ID**
-- 📖 View **courses** assigned to them
-- 📈 View their **marks** and credits per course
-
-### 🧪 Quality Engineering
-- ✅ Automated end-to-end UI tests for every major flow
-- 📂 **Data-driven** testing via Excel (`Apache POI`)
-- 🗄️ Direct **MongoDB assertions** to verify persisted data
-- 🧩 Organized TestNG **groups** (`login`, `student`, `admin`)
-- 📊 Custom HTML reports via TestNG XSLT
+- [Why](#why)
+- [Features](#features)
+- [Architecture](#architecture)
+  - [System overview](#system-overview)
+  - [Automated test flow](#automated-test-flow)
+  - [Data model](#data-model)
+- [Tech stack](#tech-stack)
+- [Project structure](#project-structure)
+- [Before you start](#before-you-start)
+- [Installation](#installation)
+- [Using the application](#using-the-application)
+- [Running the automated tests](#running-the-automated-tests)
+- [Test reports](#test-reports)
+- [Configuration](#configuration)
+- [Known limitations](#known-limitations)
+- [Roadmap](#roadmap)
+- [Contributing](#contributing)
+- [License](#license)
+- [Acknowledgments](#acknowledgments)
 
 ---
 
-## 🛠 Tech Stack
+## Why
 
-### Web Application (`System Main`)
-- **Runtime:** Node.js
-- **Framework:** Express `4.21.2`
-- **Database:** MongoDB via Mongoose `8.10.1`
-- **Views:** EJS `3.1.10`
-- **Auth & Sessions:** bcryptjs, express-session, connect-flash
-- **Middleware:** body-parser
+Every institution running student records off a spreadsheet eventually hits the same wall: no login separation between staff and students, no single source of truth for who's enrolled in what, and no way to know a change to the "add student" form didn't quietly break "assign course" three screens away. Student Management System solves the first two with a small, purpose-built web app instead of a spreadsheet — admins get full CRUD over students, courses, and marks, and students get a read-only view scoped to their own record. It solves the third with a Selenium suite that exercises the same flows a real user would, so a regression shows up in a test report instead of in production.
 
-### Test Automation (`Automated Tests`)
-- **Language:** Java `17`
-- **Build:** Maven (`pom.xml`) + Ant (`build.xml` for report generation)
-- **Browser Automation:** Selenium WebDriver `4.7.0`
-- **Test Framework:** TestNG `7.11.0`
-- **Excel Data:** Apache POI `5.2.3`
-- **DB Verification:** MongoDB Java Driver `4.8.2`
-- **Logging:** SLF4J + Log4j2
+## Features
 
----
+**Administrator**
+- Registration and login with bcrypt-hashed passwords and email format validation.
+- Full student management — add, edit, delete, search by ID or name, and list every student with their assigned courses.
+- Full course management — add, edit, delete, search, and assign a course to one or more students.
+- Marks entry and updates per student/course, tracking mid-semester (MST), end-semester (EST), and internal components alongside the total.
+- A consolidated marks dashboard sorted by student ID for a quick institution-wide view.
 
-## 🏗 Architecture
+**Student**
+- A separate, lightweight login using just a student ID — no password to register or remember.
+- A dashboard scoped to their own record: the courses they're assigned to and the marks and credits earned in each.
+
+**Quality engineering**
+- An independent Selenium/TestNG suite covering every major admin and student flow, organized into `login`, `student`, and `admin` groups that can be run together or in isolation.
+- Data-driven test cases fed from an Excel workbook via Apache POI, rather than hard-coded inline values.
+- Assertions that go past the UI — the suite queries MongoDB directly to confirm a submitted form actually persisted the expected record.
+- TestNG's default HTML/XML reports plus a styled XSLT report generated via an Ant task, for a more readable pass/fail summary.
+
+## Architecture
+
+### System overview
 
 ```mermaid
 flowchart LR
-    subgraph Client["🌐 Browser"]
-        UI["EJS Views"]
+    subgraph Browser
+        UI[EJS-rendered pages]
     end
 
-    subgraph App["🖥️ System Main (Node.js / Express)"]
-        R1["auth routes"]
-        R2["student routes"]
-        R3["courses routes"]
-        R4["marks routes"]
+    subgraph App["System Main — Express app :3000"]
+        AUTH[auth routes]
+        STU[student routes]
+        CRS[courses routes]
+        MRK[marks routes]
     end
 
-    subgraph DB["🗄️ MongoDB — studentDB"]
-        C1[(users)]
-        C2[(students)]
-        C3[(courses)]
-        C4[(marks)]
+    subgraph Mongo["MongoDB — studentDB"]
+        U[(users)]
+        S[(students)]
+        C[(courses)]
+        M[(marks)]
     end
 
-    subgraph Tests["🧪 Automated Tests (Java)"]
-        SEL["Selenium WebDriver"]
-        POI["Excel Test Data"]
-        MDB["MongoDB Verifier"]
+    subgraph Suite["Automated Tests — Java"]
+        SEL[Selenium WebDriver]
+        XLS[Excel test data]
+        VER[MongoDB verifier]
     end
 
-    UI --> R1 & R2 & R3 & R4
-    R1 --> C1
-    R2 --> C2
-    R3 --> C3
-    R4 --> C4
+    UI -->|session cookie| AUTH
+    UI --> STU & CRS & MRK
+    AUTH --> U
+    STU --> S
+    CRS --> C
+    MRK --> M
+
     SEL -->|drives| UI
-    POI -->|feeds data| SEL
-    MDB -->|asserts| DB
+    XLS -->|feeds| SEL
+    VER -->|asserts on| Mongo
 ```
 
-**Request flow:** Browser → Express route → Mongoose model → MongoDB → EJS view rendered back to the browser.
+A request flows straight through: the browser posts a form, an Express route validates it and calls a Mongoose model, MongoDB persists the change, and the same route re-renders the relevant EJS view. There's no API layer or client-side framework in between — the server renders every page.
 
----
+### Automated test flow
 
-## 📁 Repository Structure
-
+```mermaid
+flowchart LR
+    A[TestResults.xlsx] -->|row per test case| B[TestNG test class]
+    B -->|Selenium actions| C[Chrome browser]
+    C -->|HTTP| D[System Main @ :3000]
+    D --> E[(MongoDB)]
+    B -->|direct query| E
+    B --> F[TestNG XML/HTML report]
+    F --> G[Ant XSLT transform]
+    G --> H[Styled HTML report]
 ```
-Student-Management-System/
-├── System Main/                # 🌐 Node.js/Express web application
-│   ├── server.js               # App entry point (port 3000)
+
+Each test class extends a shared `BaseTest` that launches Chrome and navigates to the running app before the test body executes, and tears the driver down afterward. Login-style tests such as `LoginTest` read expected inputs and outcomes from `TestResults.xlsx` row by row and write the actual result back into the same sheet, so a single spreadsheet doubles as both test data and a run log.
+
+### Data model
+
+MongoDB (`studentDB`) holds four collections, each backed by a Mongoose schema:
+
+| Collection | Key fields | Notes |
+|---|---|---|
+| `users` | `username`, `email` (unique), `password` (bcrypt hash), `dob`, `createdAt` | Admin accounts; email is format-validated at the schema level |
+| `students` | `studentID` (unique), `name`, `dob`, `branch`, `courses[]` | Student login uses `studentID` directly, with the DOB year as the password |
+| `courses` | `courseCode` (unique), `courseName`, `description`, `credits`, `assignedTo[]` | `assignedTo` stores the assigned students' Mongo `_id`s as strings |
+| `marks` | `studentID`, `courseCode`, `mst` (max 30), `est` (max 40), `internal` (max 30), `total` (max 100) | One document per student/course pair, created automatically when a course is assigned or a student is added to an already-assigned course |
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Web framework | [Express](https://expressjs.com) `4.21` |
+| Database / ODM | [MongoDB](https://www.mongodb.com) via [Mongoose](https://mongoosejs.com) `8.10` |
+| Server-rendered views | [EJS](https://ejs.co) `3.1` |
+| Auth & sessions | bcryptjs · express-session · connect-flash |
+| Test language | Java `17` |
+| Browser automation | [Selenium WebDriver](https://www.selenium.dev) `4.7` |
+| Test framework | [TestNG](https://testng.org) `7.11` |
+| Test data | [Apache POI](https://poi.apache.org) `5.2` (Excel) |
+| Test DB verification | MongoDB Java Driver `4.8` |
+| Build tooling | Maven (tests) · Ant (report XSLT transform) |
+
+## Project structure
+
+```text
+Student Management System/
+├── README.md                    # this file
+├── System Main/                 # the web application
+│   ├── server.js                # entry point, middleware, session/flash setup
 │   ├── package.json
-│   ├── models/                 # Mongoose schemas
-│   │   ├── User.js             # Admin accounts
-│   │   ├── Student.js          # Student records
-│   │   ├── Course.js           # Course catalog
-│   │   └── Marks.js            # Marks per student/course
-│   ├── routes/                 # Express route handlers
-│   │   ├── auth.js             # Register / login / logout
-│   │   ├── student.js          # Student CRUD & search
-│   │   ├── courses.js          # Course CRUD & assignment
-│   │   └── marks.js            # Enter / update / view marks
-│   ├── views/                  # EJS templates (admin + student UI)
-│   ├── public/                 # Static CSS & JS
-│   └── images/                 # Logo & background assets
-│
-└── Automated Tests/            # 🧪 Java/Selenium/TestNG suite
-    ├── pom.xml                 # Maven build & dependencies
-    ├── build.xml               # Ant task for XSLT HTML reports
-    ├── testng.xml              # Suite, groups & test classes
-    ├── src/
-    │   ├── main/java/utils/    # ExcelUtils, MongoDBUtils
-    │   └── test/java/tests/    # All TestNG test classes
-    ├── test-output/            # TestNG generated reports
-    └── testng-xslt/            # Styled HTML reports
+│   ├── models/                  # Mongoose schemas
+│   │   ├── User.js
+│   │   ├── Student.js
+│   │   ├── Course.js
+│   │   └── Marks.js
+│   ├── routes/                  # Express routers
+│   │   ├── auth.js              # register / admin login / student login / logout
+│   │   ├── student.js           # student CRUD, search, listing
+│   │   ├── courses.js           # course CRUD, assignment, student-facing view
+│   │   └── marks.js             # marks entry, update, dashboards
+│   ├── views/                   # EJS templates (admin + student pages)
+│   ├── public/                  # static CSS and client-side JS
+│   └── images/                  # logo and background assets
+└── Automated Tests/             # the Selenium/TestNG suite
+    ├── pom.xml                  # Maven dependencies and build config
+    ├── build.xml                # Ant task that renders the XSLT report
+    ├── testng.xml               # suite definition: login / student / admin groups
+    ├── testng-results.xsl       # stylesheet used by the Ant report task
+    ├── TestResults.xlsx         # data-driven test inputs + recorded results
+    └── src/
+        ├── main/java/utils/
+        │   ├── ExcelUtils.java      # read/write TestResults.xlsx
+        │   └── MongoDBUtils.java    # studentExists / courseExists lookups
+        └── test/java/tests/
+            ├── BaseTest.java        # shared Chrome setup/teardown
+            ├── HomePageTest.java, LoginTest.java, RegisterTest.java, StudentLoginTest.java
+            ├── Admin*Test.java      # admin CRUD and marks flows
+            └── Student*Test.java    # student dashboard flows
 ```
 
----
+## Before you start
 
-## 🗃 Data Models
+| Requirement | Notes |
+|---|---|
+| [Node.js](https://nodejs.org/) 16+ and npm | Runs `System Main`. |
+| [MongoDB](https://www.mongodb.com/try/download/community) 5.0+ | A local instance listening on `mongodb://localhost:27017`; both the app and the tests depend on it. |
+| [Java JDK 17](https://adoptium.net/) | Matches `maven.compiler.release` in `Automated Tests/pom.xml`. |
+| [Apache Maven](https://maven.apache.org/) 3.8+ | Builds and runs the test suite. |
+| [Google Chrome](https://www.google.com/chrome/) + a matching [ChromeDriver](https://chromedriver.chromium.org/) | The version of ChromeDriver must match your installed Chrome, or Selenium refuses to start a session. |
 
-| Model | Key Fields | Notes |
-|-------|-----------|-------|
-| **User** (admin) | `username`, `email` (unique), `password` (hashed), `dob` | Email format validated; created timestamp stored |
-| **Student** | `studentID` (unique), `name`, `dob`, `branch`, `courses[]` | Login uses `studentID` |
-| **Course** | `courseCode` (unique), `courseName`, `description`, `credits`, `assignedTo[]` | `assignedTo` holds student references |
-| **Marks** | `studentID`, `courseCode`, `mst` (≤30), `est` (≤40), `internal` (≤30), `total` (≤100) | One record per student/course |
+## Installation
 
----
-
-## ✅ Prerequisites
-
-Make sure the following are installed:
-
-| Tool | Recommended Version | Used By |
-|------|--------------------|---------|
-| [Node.js](https://nodejs.org/) & npm | LTS (16+) | Web app |
-| [MongoDB](https://www.mongodb.com/try/download/community) | 5.0+ | Web app & tests |
-| [Java JDK](https://adoptium.net/) | 17 | Automated tests |
-| [Apache Maven](https://maven.apache.org/) | 3.8+ | Automated tests |
-| [Google Chrome](https://www.google.com/chrome/) + [ChromeDriver](https://chromedriver.chromium.org/) | Matching versions | Automated tests |
-
----
-
-## 🚀 Getting Started
-
-### 1️⃣ Clone the repository
+### Step 1 — Clone the repository
 
 ```bash
-git clone <your-repo-url>
-cd Student-Management-System
+git clone https://github.com/Domini-Antithesis/Student-Management-System.git
+cd "Student-Management-System"
 ```
 
-### 2️⃣ Start MongoDB
+### Step 2 — Start MongoDB
 
-Ensure a local MongoDB instance is running at `mongodb://localhost:27017`. The app automatically uses the `studentDB` database.
+Make sure a local MongoDB instance is running and reachable at `mongodb://localhost:27017`. The app connects to it on startup and creates the `studentDB` database automatically on first write — there's no migration or seed script to run first.
 
-### 3️⃣ Run the web application
+### Step 3 — Install and run the web app
 
 ```bash
 cd "System Main"
@@ -210,134 +219,111 @@ npm install
 node server.js
 ```
 
-The app will be available at **http://localhost:3000**.
+The server starts on **http://localhost:3000**. `npm install` has to finish before the first run — the folder ships without `node_modules`.
 
-> 💡 For detailed web-app instructions, see [`System Main/README.md`](./System%20Main/README.md).
+### Step 4 — Run the automated tests (optional)
 
-### 4️⃣ Run the automated tests (optional)
-
-With the web app **running**, in a separate terminal:
+With the app from Step 3 still running, in a separate terminal:
 
 ```bash
 cd "Automated Tests"
 mvn clean test
 ```
 
-> 💡 For detailed testing instructions, see [`Automated Tests/README.md`](./Automated%20Tests/README.md).
+See [Configuration](#configuration) first — a couple of paths in the test suite are hard-coded to a specific machine and need updating before this will pass.
 
----
+## Using the application
 
-## 👤 Usage & User Roles
+The landing page at `/` offers **Login** and **Register**, and links through to a separate student login.
 
-From the landing page (`/`) you can choose **Login** or **Register**.
+**As an administrator**
+1. Register an account with a username, email, password, and date of birth. Passwords must be at least 8 characters and contain at least one number.
+2. Log in at `/login` with that email and password — you land on the admin dashboard.
+3. From there, manage students at `/student/student_main`, courses at `/courses/courses_main`, and marks at `/marks`.
 
-### Administrator
-1. **Register** an account (username, email, password, DOB).
-   - Password must be **at least 8 alphanumeric characters and include a number**.
-2. **Login** with your email and password → redirected to the **Admin dashboard**.
-3. Manage students, courses, and marks.
+**As a student**
+1. Go to `/login_norm` and sign in with your student ID and the four-digit year of your date of birth as the password.
+2. You land on `/norm_main`, from which you can view your assigned courses (`/courses/course_norm`) and your marks (`/marks/marks_norm`).
 
-### Student
-1. Go to the student login page (`/login_norm`).
-2. Login with your **Student ID** → redirected to the **Student dashboard**.
-3. View assigned courses and marks.
+## Running the automated tests
 
----
+The suite is defined in [`testng.xml`](./Automated%20Tests/testng.xml) and organized into three TestNG groups:
 
-## 🧪 Running the Automated Tests
+- **`login`** — home page, admin login (data-driven from Excel), registration, student login.
+- **`student`** — student dashboard, assigned-courses view, marks view.
+- **`admin`** — student add/list/search, course add/assign/search, marks entry and update.
 
-The suite is orchestrated by [`testng.xml`](./Automated%20Tests/testng.xml) and grouped into:
-
-- **`login`** — Home page, admin login, registration, student login
-- **`student`** — Student dashboard, courses, and marks pages
-- **`admin`** — Student CRUD, course CRUD & assignment, marks entry & update
-
-Run everything with:
+Run the whole suite with:
 
 ```bash
 cd "Automated Tests"
 mvn clean test
 ```
 
-> ⚠️ The web application **and** MongoDB must be running before starting the tests, since the tests drive the live UI at `http://127.0.0.1:3000/` and verify data in MongoDB.
+Both the web app and MongoDB must already be running — the tests drive the live UI at `http://127.0.0.1:3000/` and query MongoDB directly rather than mocking either.
 
----
+## Test reports
 
-## 📊 Test Reports
+A run produces three report artifacts:
 
-After a test run, reports are generated automatically:
+| Report | Location |
+|---|---|
+| TestNG default report | `Automated Tests/test-output/index.html` |
+| TestNG emailable summary | `Automated Tests/test-output/emailable-report.html` |
+| Styled XSLT report | `Automated Tests/testng-xslt/index.html` |
 
-- **TestNG default reports:** `Automated Tests/test-output/index.html`
-- **Emailable report:** `Automated Tests/test-output/emailable-report.html`
-- **Styled XSLT report:** `Automated Tests/testng-xslt/index.html`
-
-To regenerate the styled XSLT report via Ant:
+The styled report isn't regenerated by `mvn test` itself — after a run, regenerate it with:
 
 ```bash
 cd "Automated Tests"
 ant generateReport
 ```
 
----
+## Configuration
 
-## ⚙️ Configuration
+Nothing in this project reads from environment variables yet — the following values are hard-coded and need editing directly in source before the app or the tests will work on a machine other than the one they were written on:
 
-| Setting | Location | Default |
-|---------|----------|---------|
-| App port | `System Main/server.js` | `3000` |
+| Setting | Location | Current value |
+|---|---|---|
+| Server port | `System Main/server.js` | `3000` (or `process.env.PORT` if set) |
 | MongoDB URI | `System Main/server.js` | `mongodb://localhost:27017/studentDB` |
-| Base URL (tests) | `Automated Tests/.../BaseTest.java` | `http://127.0.0.1:3000/` |
-| ChromeDriver path | `Automated Tests/.../BaseTest.java` | Update to your local path |
-| Excel test data | Test classes (`TestResults.xlsx`) | Update to your local path |
+| Session secret | `System Main/server.js` | a literal placeholder string |
+| ChromeDriver path | `Automated Tests/src/test/java/tests/BaseTest.java` | `C:\selenium webdriver\ChromeDriver\chromedriver-win64\chromedriver.exe` |
+| App base URL (tests) | `Automated Tests/src/test/java/tests/BaseTest.java` | `http://127.0.0.1:3000/` |
+| Excel test data path | Individual test classes, e.g. `LoginTest.java` | an absolute path under a specific Eclipse workspace |
 
-> 🔧 The tests currently reference **absolute local paths** for ChromeDriver and the Excel data file. Update these to match your machine before running.
+## Known limitations
 
----
+This is an academic build, and it's worth being upfront about what it hasn't hardened yet:
 
-## 🔒 Security Notes
+- **Student passwords are their birth year.** `login_norm` accepts the four-digit year from a student's stored `dob` as their password — anyone who knows or guesses a student's birth year and ID can log in as them. This is convenient for a course project but not something to carry into a real deployment.
+- **The session secret and MongoDB URI are literal strings in `server.js`**, not environment variables, so they end up in source control.
+- **No CSRF protection, rate limiting, or server-side authorization middleware on most routes.** A handful of routes check `req.session.user`; several student/course/marks routes do not, and rely entirely on the UI not linking to them.
+- **The Selenium suite hard-codes a Windows ChromeDriver path and an absolute Excel file path** tied to the original author's machine (see [Configuration](#configuration)), so a fresh clone needs both edited before `mvn test` will run.
 
-This project is intended for **educational / academic use**. Before any production deployment, consider hardening:
+## Roadmap
 
-- Move the hard-coded **session secret** and **MongoDB URI** into environment variables (e.g. `dotenv`).
-- Replace the simplified **student login** with a proper hashed-password mechanism.
-- Add CSRF protection, rate limiting, and stricter input validation.
-- Enforce role-based access control on all admin routes.
+- [ ] Move configuration (Mongo URI, session secret, ChromeDriver path, Excel path) into environment variables / a config file.
+- [ ] Add authentication middleware consistently across all student, course, and marks routes.
+- [ ] Replace the birth-year student password with a proper credential.
+- [ ] Add a CI workflow that starts MongoDB and the app, then runs the Selenium suite headlessly.
+- [ ] Containerize the app and MongoDB with Docker Compose for a one-command local setup.
 
----
+## Contributing
 
-## 🗺 Roadmap
+1. Fork the repository.
+2. Create a feature branch: `git checkout -b feature/my-feature`.
+3. Commit your changes with a clear message.
+4. Push the branch and open a pull request.
 
-- [ ] Externalize configuration via environment variables
-- [ ] Add role-based middleware for all protected routes
-- [ ] Introduce a REST/JSON API layer
-- [ ] Add CI pipeline to run the Selenium suite automatically
-- [ ] Containerize the app and database with Docker
-- [ ] Add unit tests for route/controller logic
+If you change a UI flow in `System Main`, update or add the matching test in `Automated Tests` in the same pull request — the two are meant to stay in lockstep.
 
----
+## License
 
-## 🤝 Contributing
+No `LICENSE` file is currently included. `System Main/package.json` declares the ISC license, but that alone isn't a substitute for a repository-level license file — add one if you intend for others to reuse this code.
 
-Contributions are welcome!
+## Acknowledgments
 
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feature/my-feature`
-3. Commit your changes: `git commit -m "Add my feature"`
-4. Push the branch: `git push origin feature/my-feature`
-5. Open a Pull Request
-
-Please keep the web app and test suite in sync — new UI flows should come with matching automated tests.
-
----
-
-## 📄 License
-
-No formal `LICENSE` file is included. The Node package manifest declares the **ISC** license. Add a license file if you intend to distribute this project.
-
----
-
-## 🙏 Acknowledgements
-
-- Built as a full-stack + test-automation learning project.
-- UI branding uses the Thapar Institute logo (academic context).
-- Powered by open-source projects: Express, Mongoose, EJS, Selenium, TestNG, Apache POI, and the MongoDB Java Driver.
+- Built as a combined full-stack development and test-automation project.
+- UI branding includes the Thapar Institute of Engineering & Technology logo, used in an academic context.
+- Built on Express, Mongoose, EJS, Selenium, TestNG, Apache POI, and the MongoDB Java Driver.

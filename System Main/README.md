@@ -1,132 +1,113 @@
-# 🌐 System Main — Web Application
+# System Main — Web Application
 
-The **System Main** module is the Node.js / Express web application at the heart of the Student Management System. It serves the UI (EJS), handles authentication, and persists data to MongoDB via Mongoose.
+The Node.js/Express web application at the heart of the Student Management System. It renders the UI with EJS, handles admin and student authentication, and persists everything to MongoDB via Mongoose.
 
-> 📚 For the full project overview, see the [root README](../README.md).
+For the full project overview — architecture, both parts of the repo, and the test suite — see the [root README](../README.md). This document covers just this module.
 
----
+## Tech stack
 
-## 🧰 Tech Stack
+| Layer | Technology |
+|---|---|
+| Runtime / framework | Node.js + Express `4.21.2` |
+| Database / ODM | MongoDB via Mongoose `8.10.1` |
+| Views | EJS `3.1.10` |
+| Auth & sessions | bcryptjs · express-session · connect-flash |
+| Request parsing | body-parser |
 
-- **Node.js** + **Express** `4.21.2`
-- **MongoDB** via **Mongoose** `8.10.1`
-- **EJS** `3.1.10` templating
-- **bcryptjs** — password hashing
-- **express-session** + **connect-flash** — sessions & flash messages
-- **body-parser** — form parsing
+## Structure
 
----
-
-## 📁 Structure
-
-```
+```text
 System Main/
-├── server.js          # App entry point & middleware wiring
-├── package.json       # Dependencies & metadata
+├── server.js          # entry point: DB connection, middleware, route wiring
+├── package.json
 ├── models/            # Mongoose schemas
-│   ├── User.js        # Admin accounts (email + hashed password)
-│   ├── Student.js     # Student records
-│   ├── Course.js      # Course catalog
-│   └── Marks.js       # Marks per student/course
+│   ├── User.js        # admin accounts (email + hashed password)
+│   ├── Student.js     # student records
+│   ├── Course.js      # course catalog
+│   └── Marks.js       # marks per student/course
 ├── routes/            # Express routers
-│   ├── auth.js        # Register / login / student login / logout
-│   ├── student.js     # Student CRUD, search, list
-│   ├── courses.js     # Course CRUD, assignment, student view
-│   └── marks.js       # Enter / update / view marks
+│   ├── auth.js        # register, admin login, student login, logout
+│   ├── student.js     # student CRUD, search, listing
+│   ├── courses.js     # course CRUD, assignment, student-facing view
+│   └── marks.js       # marks entry, update, dashboards
 ├── views/             # EJS templates (admin + student pages)
-├── public/            # Static assets (css/, js/)
-└── images/            # Logo & backgrounds
+├── public/            # static assets (css/, js/)
+└── images/            # logo and background assets
 ```
 
----
+## Getting started
 
-## 🚀 Getting Started
-
-### Prerequisites
-- Node.js (LTS) & npm
-- A running local MongoDB at `mongodb://localhost:27017`
-
-### Install & Run
+**Prerequisites:** Node.js (LTS) and npm, plus a local MongoDB instance reachable at `mongodb://localhost:27017`.
 
 ```bash
-# From the "System Main" folder
+# from the "System Main" folder
 npm install
 node server.js
 ```
 
-The server starts on **http://localhost:3000** and connects to the `studentDB` database.
+The server starts on **http://localhost:3000** and connects to the `studentDB` database, creating it automatically on first write. There's no `start` script in `package.json` yet, so `node server.js` is currently the only way to run it.
 
-> 💡 Tip: add a script to `package.json` such as `"start": "node server.js"` so you can run `npm start`.
+## Authentication flows
 
----
+| Role | Route | Credentials | Lands on |
+|---|---|---|---|
+| Admin | `/login` | Registered email + password, checked against a bcrypt hash | `/admin_main` |
+| Student | `/login_norm` | Student ID + the four-digit year of their stored date of birth | `/norm_main` |
 
-## 🔐 Authentication Flows
+Registration (`/register`) requires a username, email, password, and date of birth. Passwords must be at least 8 characters and include at least one number; emails are format-validated both client-side and in the Mongoose schema.
 
-| Role | Route | Credentials | Lands On |
-|------|-------|-------------|----------|
-| **Admin** | `/login` | Registered **email** + **password** (bcrypt-checked) | `/admin_main` |
-| **Student** | `/login_norm` | **Student ID** | `/norm_main` |
+## Routes
 
-**Registration** (`/register`) requires a username, email, password, and DOB. Passwords must be **≥ 8 alphanumeric characters and contain at least one number**, and emails are format-validated.
-
----
-
-## 🗺 Key Routes
-
-### Auth (`routes/auth.js`)
+**Auth** (`routes/auth.js`)
 - `GET/POST /login` — admin login
 - `GET/POST /login_norm` — student login
-- `GET/POST /register` — create admin account
+- `GET/POST /register` — create an admin account
 - `GET /norm_main` — student dashboard
-- `GET /logout` — end session
+- `GET /logout` — end the session
 
-### Students (`routes/student.js`)
+**Students** (`routes/student.js`)
 - `GET /student/student_main` — searchable student list
-- `GET/POST /student/add_student` — create student
+- `GET/POST /student/add_student` — create a student
 - `GET /student/search_student` — search by ID or name
-- `GET/POST /student/edit_student/:id` — edit student
-- `POST /student/delete_student/:id` — delete student
-- `GET /student/list_student` — full list with assigned courses
+- `GET/POST /student/edit_student/:id` — edit a student
+- `POST /student/delete_student/:id` — delete a student
+- `GET /student/list_student` — full list with each student's assigned courses
 
-### Courses (`routes/courses.js`)
+**Courses** (`routes/courses.js`)
 - `GET /courses/courses_main` — list all courses
-- `GET/POST /courses/add_course` — create course
-- `GET/POST /courses/assign_course` — assign course to a student
+- `GET/POST /courses/add_course` — create a course
+- `GET/POST /courses/assign_course` — assign a course to a student
 - `GET /courses/search_course` — search courses
-- `GET/POST /courses/edit_course/:id` — edit course
-- `POST /courses/delete_course/:id` — delete course
-- `GET /courses/course_norm` — courses assigned to logged-in student
+- `GET/POST /courses/edit_course/:id` — edit a course
+- `POST /courses/delete_course/:id` — delete a course
+- `GET /courses/course_norm` — courses assigned to the logged-in student
 
-### Marks (`routes/marks.js`)
+**Marks** (`routes/marks.js`)
 - `GET /marks` — consolidated marks dashboard
 - `GET/POST /marks/enter` — enter new marks
-- `GET /marks/update` + `/marks/update/search` — find a student's marks
+- `GET /marks/update` and `/marks/update/search` — find a student's marks
 - `GET/POST /marks/update/edit/:studentID` — edit marks
 - `GET /marks/marks_norm` — marks for the logged-in student
 
----
+## Data models
 
-## 🗃 Data Models (Quick Reference)
+| Model | Key fields |
+|---|---|
+| `User` | `username`, `email` (unique), `password` (hashed), `dob` |
+| `Student` | `studentID` (unique), `name`, `dob`, `branch`, `courses[]` |
+| `Course` | `courseCode` (unique), `courseName`, `description`, `credits`, `assignedTo[]` |
+| `Marks` | `studentID`, `courseCode`, `mst` (max 30), `est` (max 40), `internal` (max 30), `total` (max 100) |
 
-| Model | Key Fields |
-|-------|-----------|
-| **User** | `username`, `email` (unique), `password` (hashed), `dob` |
-| **Student** | `studentID` (unique), `name`, `dob`, `branch`, `courses[]` |
-| **Course** | `courseCode` (unique), `courseName`, `description`, `credits`, `assignedTo[]` |
-| **Marks** | `studentID`, `courseCode`, `mst` (≤30), `est` (≤40), `internal` (≤30), `total` (≤100) |
+## Configuration notes
 
----
+The following are currently hard-coded in `server.js` rather than read from the environment:
 
-## ⚙️ Configuration Notes
+- MongoDB URI — `mongodb://localhost:27017/studentDB`
+- Session secret — a literal placeholder string
+- Port — `3000`, falling back to `process.env.PORT` if set
 
-The following values are currently **hard-coded** in `server.js` — consider moving them to environment variables:
+Moving these into `.env` (via `dotenv`) is the first thing to do before deploying this anywhere beyond a local machine.
 
-- MongoDB URI: `mongodb://localhost:27017/studentDB`
-- Session secret: `your_secret_key`
-- Port: `3000` (falls back to `process.env.PORT` if set)
+## Testing
 
----
-
-## 🧪 Testing
-
-End-to-end tests for this app live in the sibling [`Automated Tests`](../Automated%20Tests/README.md) module. Start this server **before** running them, as they drive the live UI at `http://127.0.0.1:3000/`.
+End-to-end tests for this app live in the sibling [`Automated Tests`](../Automated%20Tests/README.md) module. Start this server first — the tests drive the live UI at `http://127.0.0.1:3000/` and will fail immediately if nothing is listening there.

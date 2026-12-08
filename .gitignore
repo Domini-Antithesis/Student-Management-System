@@ -1,0 +1,13 @@
+# Dependencies (run `npm install` in System Main)
+node_modules/
+
+# Maven build output
+target/
+
+# Leftover repository folder from an earlier setup
+System Main/old-git.git/
+
+# Environment and OS files
+.env
+.DS_Store
+Thumbs.db
